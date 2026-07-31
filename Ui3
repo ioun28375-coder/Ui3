@@ -1,0 +1,284 @@
+-- ==========================================
+-- by tam
+-- Roblox Dark UI + Noclip + Invisibility (LocalScript)
+-- ==========================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- 1. Create Main ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "TestMenu_ByTam"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+-- 2. Create Main Frame (Black Theme)
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 320, 0, 560)
+mainFrame.Position = UDim2.new(0.5, -160, 0.5, -280)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 10)
+mainCorner.Parent = mainFrame
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Color = Color3.fromRGB(60, 60, 60)
+mainStroke.Thickness = 1.5
+mainStroke.Parent = mainFrame
+
+-- 3. Header Title Bar
+local header = Instance.new("Frame")
+header.Name = "Header"
+header.Size = UDim2.new(1, 0, 0, 45)
+header.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+header.BorderSizePixel = 0
+header.Parent = mainFrame
+
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 10)
+headerCorner.Parent = header
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Name = "Title"
+titleLabel.Size = UDim2.new(1, -20, 1, 0)
+titleLabel.Position = UDim2.new(0, 10, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "BY TAM | ULTIMATE TEST MENU"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = 14
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = header
+
+-- 4. Container for Buttons
+local container = Instance.new("Frame")
+container.Name = "Container"
+container.Size = UDim2.new(1, -20, 1, -65)
+container.Position = UDim2.new(0, 10, 0, 55)
+container.BackgroundTransparency = 1
+container.Parent = mainFrame
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Padding = UDim.new(0, 8)
+listLayout.Parent = container
+
+-- Helper Function: Button Creator
+local function createButton(name, textTH, textEN, order, callback)
+    local btn = Instance.new("TextButton")
+    btn.Name = name
+    btn.Size = UDim2.new(1, 0, 0, 38)
+    btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    btn.BorderSizePixel = 0
+    btn.LayoutOrder = order
+    btn.Font = Enum.Font.GothamSemibold
+    btn.Text = textEN .. " (" .. textTH .. ")"
+    btn.TextColor3 = Color3.fromRGB(220, 220, 220)
+    btn.TextSize = 13
+    btn.Parent = container
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 6)
+    corner.Parent = btn
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(55, 55, 55)
+    stroke.Thickness = 1
+    stroke.Parent = btn
+
+    btn.MouseEnter:Connect(function()
+        btn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    end)
+    btn.MouseLeave:Connect(function()
+        btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    end)
+
+    btn.MouseButton1Click:Connect(function()
+        callback(btn)
+    end)
+    return btn
+end
+
+-- 5. Functions & Buttons setup
+local speedState = false
+createButton("SpeedBtn", "ความเร็ว", "Speed Boost", 1, function(btn)
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChild("Humanoid") then
+        speedState = not speedState
+        char.Humanoid.WalkSpeed = speedState and 50 or 16
+        btn.TextColor3 = speedState and Color3.fromRGB(80, 255, 120) or Color3.fromRGB(220, 220, 220)
+    end
+end)
+
+local jumpState = false
+createButton("JumpBtn", "กระโดดสูง", "High Jump", 2, function(btn)
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChild("Humanoid") then
+        jumpState = not jumpState
+        char.Humanoid.JumpPower = jumpState and 120 or 50
+        btn.TextColor3 = jumpState and Color3.fromRGB(80, 255, 120) or Color3.fromRGB(220, 220, 220)
+    end
+end)
+
+-- *** TOUCH FLING SYSTEM ***
+local touchFlingActive = false
+local touchConnection = nil
+createButton("TouchFlingBtn", "แตะดีดคนอื่น", "Touch Fling", 3, function(btn)
+    touchFlingActive = not touchFlingActive
+    btn.TextColor3 = touchFlingActive and Color3.fromRGB(255, 80, 80) or Color3.fromRGB(220, 220, 220)
+
+    if touchFlingActive then
+        touchConnection = RunService.Heartbeat:Connect(function()
+            local char = LocalPlayer.Character
+            if not char then return end
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            if not hrp then return end
+
+            for _, part in ipairs(char:GetChildren()) do
+                if part:IsA("BasePart") then
+                    for _, touchingPart in ipairs(part:GetTouchingParts()) do
+                        local otherChar = touchingPart.Parent
+                        local otherHumanoid = otherChar:FindFirstChildOfClass("Humanoid")
+                        if otherHumanoid and otherChar ~= char then
+                            local oldVel = hrp.Velocity
+                            hrp.Velocity = Vector3.new(0, 100000, 0)
+                            RunService.RenderStepped:Wait()
+                            hrp.Velocity = oldVel
+                        end
+                    end
+                end
+            end
+        end)
+    else
+        if touchConnection then
+            touchConnection:Disconnect()
+            touchConnection = nil
+        end
+    end
+end)
+
+-- *** GOD MODE SYSTEM ***
+local godModeActive = false
+local godConnection = nil
+createButton("GodModeBtn", "อมตะ", "God Mode", 4, function(btn)
+    godModeActive = not godModeActive
+    btn.TextColor3 = godModeActive and Color3.fromRGB(80, 255, 120) or Color3.fromRGB(220, 220, 220)
+
+    if godModeActive then
+        godConnection = RunService.Heartbeat:Connect(function()
+            local char = LocalPlayer.Character
+            if char then
+                local humanoid = char:FindFirstChildOfClass("Humanoid")
+                if humanoid then
+                    humanoid.Health = humanoid.MaxHealth
+                end
+            end
+        end)
+    else
+        if godConnection then
+            godConnection:Disconnect()
+            godConnection = nil
+        end
+    end
+end)
+
+-- *** NOCLIP SYSTEM (เดินทะลุกำแพง) ***
+local noclipActive = false
+local noclipConnection = nil
+createButton("NoclipBtn", "เดินทะลุกำแพง", "Noclip", 5, function(btn)
+    noclipActive = not noclipActive
+    btn.TextColor3 = noclipActive and Color3.fromRGB(80, 255, 120) or Color3.fromRGB(220, 220, 220)
+
+    if noclipActive then
+        noclipConnection = RunService.Stepped:Connect(function()
+            local char = LocalPlayer.Character
+            if char then
+                for _, part in ipairs(char:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end)
+    else
+        if noclipConnection then
+            noclipConnection:Disconnect()
+            noclipConnection = nil
+        end
+        local char = LocalPlayer.Character
+        if char then
+            for _, part in ipairs(char:GetDescendants()) do
+                if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+                    part.CanCollide = true
+                end
+            end
+        end
+    end
+end)
+
+-- *** INVISIBILITY SYSTEM (ล่องหน/หายตัว) ***
+local invisActive = false
+createButton("InvisBtn", "ล่องหน (หายตัว)", "Invisibility", 6, function(btn)
+    invisActive = not invisActive
+    btn.TextColor3 = invisActive and Color3.fromRGB(80, 255, 120) or Color3.fromRGB(220, 220, 220)
+
+    local char = LocalPlayer.Character
+    if char then
+        for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("BasePart") or part:IsA("Decal") then
+                if part.Name ~= "HumanoidRootPart" then
+                    part.Transparency = invisActive and 1 or 0
+                end
+            end
+        end
+        local hat = char:FindFirstChildOfClass("Accessory")
+        if hat then
+            local handle = hat:FindFirstChild("Handle")
+            if handle then
+                handle.Transparency = invisActive and 1 or 0
+            end
+        end
+    end
+end)
+
+createButton("ResetBtn", "เกิดใหม่", "Reset Character", 7, function()
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChild("Humanoid") then
+        godModeActive = false
+        noclipActive = false
+        char.Humanoid.Health = 0
+    end
+end)
+
+-- 6. Open/Close Toggle Button
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Name = "ToggleMenuBtn"
+toggleBtn.Size = UDim2.new(0, 100, 0, 35)
+toggleBtn.Position = UDim2.new(0, 15, 0, 15)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+toggleBtn.BorderSizePixel = 0
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.Text = "MENU (เมนู)"
+toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleBtn.TextSize = 12
+toggleBtn.Parent = screenGui
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 6)
+toggleCorner.Parent = toggleBtn
+
+local toggleStroke = Instance.new("UIStroke")
+toggleStroke.Color = Color3.fromRGB(70, 70, 70)
+toggleStroke.Thickness = 1
+toggleStroke.Parent = toggleBtn
+
+toggleBtn.MouseButton1Click:Connect(function()
+    mainFrame.Visible = not mainFrame.Visible
+end)
